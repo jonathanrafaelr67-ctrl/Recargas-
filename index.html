@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RecargaControl - Panel de Control de Ventas</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome para Iconos llamativos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js para visualizaciones espectaculares -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Alpine.js para interactividad reactiva fluida -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+<body class="h-full" x-data="rechargeApp()" x-init="initApp()">
+
+    <div class="min-h-full flex flex-col md:flex-row">
+        <!-- Barra Lateral / Sidebar (Desktop) & Top Header (Mobile) -->
+        <aside class="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between shadow-xl z-20">
+            <div>
+                <!-- Logotipo de la App -->
+                <div class="px-6 py-5 flex items-center justify-between border-b border-slate-800">
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-indigo-600 rounded-lg text-white shadow-md shadow-indigo-500/30">
+                            <i class="fa-solid fa-mobile-screen-button text-xl"></i>
+                        </div>
+                        <div>
+                            <span class="font-bold text-lg block leading-none text-white tracking-wide">RecargaPro</span>
+                            <span class="text-xs text-indigo-400 font-medium">Control de Ventas</span>
+                        </div>
+                    </div>
+                    <!-- Botón Mobile para Menú (Opcional visual) -->
+                    <div class="md:hidden">
+                        <i class="fa-solid fa-bars text-xl cursor-pointer text-slate-400 hover:text-white"></i>
+                    </div>
+                </div>
+
+                <!-- Enlaces de Navegación -->
+                <nav class="px-4 py-6 space-y-1.5">
+                    <button @click="currentTab = 'dashboard'" 
+                            :class="currentTab === 'dashboard' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-200 font-medium text-sm">
+                        <i class="fa-solid fa-chart-pie w-5 text-center text-base"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <button @click="currentTab = 'transactions'" 
+                            :class="currentTab === 'transactions' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-200 font-medium text-sm">
+                        <i class="fa-solid fa-receipt w-5 text-center text-base"></i>
+                        <span>Registro de Ventas</span>
+                    </button>
+                    <button @click="currentTab = 'people'" 
+                            :class="currentTab === 'people' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-200 font-medium text-sm">
+                        <i class="fa-solid fa-users w-5 text-center text-base"></i>
+                        <span>Control por Persona</span>
+                    </button>
+                    <button @click="currentTab = 'settings'" 
+                            :class="currentTab === 'settings' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+                            class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition duration-200 font-medium text-sm">
+                        <i class="fa-solid fa-gears w-5 text-center text-base"></i>
+                        <span>Configuración</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold border border-indigo-500/30">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 leading-none">Administrador</p>
+                        <p class="text-sm font-semibold text-white mt-0.5">Control de Caja</p>
+                    </div>
+                </div>
+                <!-- Botón Flotante para Añadir Venta -->
+                <button @click="openModal('add')" 
+                        class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold rounded-xl transition duration-200 flex items-center justify-center space-x-2 shadow-lg shadow-emerald-900/40">
+                    <i class="fa-solid fa-plus-circle text-lg animate-pulse"></i>
+                    <span>Nueva Recarga</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 overflow-y-auto bg-slate-50">
+            <!-- Header Superior -->
+            <header class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900" x-text="getTabTitle()"></h1>
+                    <p class="text-xs sm:text-sm text-slate-500" x-text="getTabSubtitle()"></p>
+                </div>
+                <!-- Acción Rápida Móvil / Exportar -->
+                <div class="flex items-center space-x-3 w-full sm:w-auto justify-end">
+                    <button @click="exportToCSV()" 
+                            class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-xs sm:text-sm transition flex items-center space-x-2 border border-slate-200">
+                        <i class="fa-solid fa-file-excel text-emerald-600 text-base"></i>
+                        <span>Respaldar Excel (CSV)</span>
+                    </button>
+                    <button @click="openModal('add')" 
+                            class="md:hidden px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium rounded-xl text-xs sm:text-sm transition flex items-center space-x-2 shadow">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Añadir</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="p-6 max-w-7xl w-full mx-auto space-y-6">
+
+                <!-- TAB 1: DASHBOARD -->
+                <div x-show="currentTab === 'dashboard'" x-transition class="space-y-6">
+                    <!-- Tarjetas de Métricas -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                        <!-- Card 1: Total Ventas -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between hover:shadow-md transition">
+                            <div class="space-y-2">
+                                <span class="text-xs font-semibold text-slate-400 tracking-wider uppercase block">Total Ventas (Cobrado)</span>
+                                <span class="text-2xl sm:text-3xl font-extrabold text-slate-950 block" x-text="formatCurrency(stats.totalSales)"></span>
+                                <span class="text-xs text-indigo-600 font-medium flex items-center gap-1">
+                                    <i class="fa-solid fa-arrow-trend-up"></i>
+                                    <span>Ingreso bruto acumulado</span>
+                                </span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl shadow-inner">
+                                <i class="fa-solid fa-sack-dollar"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Valor Nominal Recargado -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between hover:shadow-md transition">
+                            <div class="space-y-2">
+                                <span class="text-xs font-semibold text-slate-400 tracking-wider uppercase block">Valor en Recargas (Costo)</span>
+                                <span class="text-2xl sm:text-3xl font-extrabold text-slate-900 block" x-text="formatCurrency(stats.totalRecharges)"></span>
+                                <span class="text-xs text-slate-500 font-medium">Costo de saldo transferido</span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl shadow-inner">
+                                <i class="fa-solid fa-mobile-screen"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Ganancia Total -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between hover:shadow-md transition">
+                            <div class="space-y-2">
+                                <span class="text-xs font-semibold text-slate-400 tracking-wider uppercase block">Ganancia Neta</span>
+                                <span class="text-2xl sm:text-3xl font-extrabold text-emerald-600 block" x-text="formatCurrency(stats.totalProfit)"></span>
+                                <span class="text-xs text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-1" 
+                                      x-text="stats.profitMargin + '% de rendimiento'"></span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shadow-inner">
+                                <i class="fa-solid fa-chart-line"></i>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: Total Transacciones -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex items-center justify-between hover:shadow-md transition">
+                            <div class="space-y-2">
+                                <span class="text-xs font-semibold text-slate-400 tracking-wider uppercase block">Total Transacciones</span>
+                                <span class="text-2xl sm:text-3xl font-extrabold text-blue-900 block" x-text="stats.transactionCount"></span>
+                                <span class="text-xs text-blue-500 font-medium" x-text="'Promedio por venta: ' + formatCurrency(stats.averageSale)"></span>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shadow-inner">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sección de Gráficos e Información Rápida -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Gráfico de Ventas por Operador -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-1 flex flex-col">
+                            <h3 class="font-bold text-slate-800 text-lg mb-4 flex items-center gap-2">
+                                <i class="fa-solid fa-pie-chart text-indigo-500"></i>
+                                <span>Ventas por Operador</span>
+                            </h3>
+                            <div class="relative flex-1 flex items-center justify-center min-h-[220px]">
+                                <canvas id="operatorChart"></canvas>
+                                <!-- Mensaje si no hay datos -->
+                                <div x-show="transactions.length === 0" class="absolute inset-0 bg-white/90 flex flex-col items-center justify-center text-slate-400">
+                                    <i class="fa-solid fa-folder-open text-3xl mb-2 text-slate-300"></i>
+                                    <span class="text-xs">Sin datos registrados</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Últimos Movimientos y Top de Compras -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 lg:col-span-2 space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                    <i class="fa-solid fa-history text-indigo-500"></i>
+                                    <span>Últimas 5 Recargas Realizadas</span>
+                                </h3>
+                                <button @click="currentTab = 'transactions'" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Ver todas</button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-slate-600">
+                                    <thead>
+                                        <tr class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2">
+                                            <th class="py-2">Persona/Cliente</th>
+                                            <th class="py-2">Operador</th>
+                                            <th class="py-2 text-right">Monto Nominal</th>
+                                            <th class="py-2 text-right">Precio Venta</th>
+                                            <th class="py-2 text-right">Ganancia</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <template x-for="tx in transactions.slice(-5).reverse()" :key="tx.id">
+                                            <tr class="hover:bg-slate-50 transition">
+                                                <td class="py-3 font-semibold text-slate-900" x-text="tx.client"></td>
+                                                <td class="py-3">
+                                                    <span :class="getOperatorBadgeClass(tx.operator)" class="px-2 py-0.5 rounded-full text-xs font-medium" x-text="tx.operator"></span>
+                                                </td>
+                                                <td class="py-3 text-right text-slate-500" x-text="formatCurrency(tx.amount)"></td>
+                                                <td class="py-3 text-right font-semibold text-slate-900" x-text="formatCurrency(tx.salePrice)"></td>
+                                                <td class="py-3 text-right text-emerald-600 font-bold" x-text="'+' + formatCurrency(tx.profit)"></td>
+                                            </tr>
+                                        </template>
+                                        <tr x-show="transactions.length === 0">
+                                            <td colspan="5" class="py-8 text-center text-slate-400">
+                                                <i class="fa-solid fa-receipt text-2xl block mb-2 text-slate-300"></i>
+                                                <span>Aún no se han registrado ventas. ¡Haz clic en 'Nueva Recarga' para comenzar!</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: REGISTRO DE VENTAS GENERAL -->
+                <div x-show="currentTab === 'transactions'" x-transition class="space-y-4">
+                    <!-- Buscador y Filtros -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row gap-4 items-center justify-between">
+                        <!-- Búsqueda por Persona -->
+                        <div class="relative w-full md:w-80">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                            </span>
+                            <input type="text" x-model="searchQuery" placeholder="Buscar por cliente/persona..." 
+                                   class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-xl text-sm transition focus:outline-none">
+                        </div>
+
+                        <!-- Filtro por Operador -->
+                        <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
+                            <select x-model="filterOperator" 
+                                    class="bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-indigo-500 rounded-xl px-3 py-2 text-sm text-slate-600 focus:outline-none">
+                                <option value="All">Todos los Operadores</option>
+                                <template x-for="op in operators" :key="op">
+                                    <option :value="op" x-text="op"></option>
+                                </template>
+                            </select>
+
+                            <button @click="resetFilters()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium rounded-xl text-sm transition">
+                                <i class="fa-solid fa-rotate-left"></i> Limpiar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Transacciones Principal -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold text-xs uppercase tracking-wider">
+                                        <th class="px-6 py-4">Fecha & Hora</th>
+                                        <th class="px-6 py-4">Cliente / Persona</th>
+                                        <th class="px-6 py-4">Operador</th>
+                                        <th class="px-6 py-4 text-right">Monto Nominal</th>
+                                        <th class="px-6 py-4 text-right">Precio Venta</th>
+                                        <th class="px-6 py-4 text-right">Ganancia</th>
+                                        <th class="px-6 py-4 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-slate-600">
+                                    <template x-for="tx in filteredTransactions" :key="tx.id">
+                                        <tr class="hover:bg-slate-50/80 transition duration-150">
+                                            <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-400 font-medium" x-text="formatDate(tx.date)"></td>
+                                            <td class="px-6 py-4 font-semibold text-slate-900" x-text="tx.client"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span :class="getOperatorBadgeClass(tx.operator)" class="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider" x-text="tx.operator"></span>
+                                            </td>
+                                            <td class="px-6 py-4 text-right font-medium text-slate-500" x-text="formatCurrency(tx.amount)"></td>
+                                            <td class="px-6 py-4 text-right font-bold text-slate-900" x-text="formatCurrency(tx.salePrice)"></td>
+                                            <td class="px-6 py-4 text-right font-extrabold text-emerald-600" x-text="'+' + formatCurrency(tx.profit)"></td>
+                                            <td class="px-6 py-4 text-center whitespace-nowrap">
+                                                <div class="inline-flex space-x-2">
+                                                    <button @click="openModal('edit', tx)" class="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 rounded-lg transition" title="Editar">
+                                                        <i class="fa-solid fa-pen text-sm"></i>
+                                                    </button>
+                                                    <button @click="deleteTransaction(tx.id)" class="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition" title="Eliminar">
+                                                        <i class="fa-solid fa-trash text-sm"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                    <tr x-show="filteredTransactions.length === 0">
+                                        <td colspan="7" class="px-6 py-12 text-center text-slate-400">
+                                            <div class="max-w-md mx-auto">
+                                                <i class="fa-solid fa-magnifying-glass-chart text-4xl text-slate-300 mb-3 block"></i>
+                                                <h4 class="font-bold text-slate-700">No se encontraron recargas</h4>
+                                                <p class="text-xs text-slate-500 mt-1">Intenta ajustando tu búsqueda o filtros para encontrar los resultados correspondientes.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="bg-slate-100 border-t-2 border-slate-300 text-slate-800 font-bold sticky bottom-0" x-show="filteredTransactions.length > 0">
+                                    <tr>
+                                        <td colspan="3" class="px-6 py-4 text-left text-xs uppercase tracking-wider text-slate-500 font-bold">
+                                            <div class="flex items-center space-x-2">
+                                                <i class="fa-solid fa-calculator text-indigo-600 text-sm"></i>
+                                                <span>Totales Registrados</span>
+                                            </div>
+                                        </td>
+                                        <!-- Cantidad Invertida (Monto Nominal) -->
+                                        <td class="px-6 py-4 text-right whitespace-nowrap text-slate-700 font-bold border-l border-slate-200/50" x-text="formatCurrency(filteredTotals.amount)"></td>
+                                        <!-- Cantidad Vendida (Precio Venta) -->
+                                        <td class="px-6 py-4 text-right whitespace-nowrap text-indigo-950 font-extrabold border-l border-slate-200/50" x-text="formatCurrency(filteredTotals.salePrice)"></td>
+                                        <!-- Cantidad de Ganancia -->
+                                        <td class="px-6 py-4 text-right whitespace-nowrap text-emerald-700 font-black border-l border-slate-200/50 bg-emerald-50" x-text="'+' + formatCurrency(filteredTotals.profit)"></td>
+                                        <td class="px-6 py-4"></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: REGISTRO POR PERSONA (CLIENTES) -->
+                <div x-show="currentTab === 'people'" x-transition class="space-y-6">
+                    <!-- Búsqueda de Clientes -->
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 items-center justify-between">
+                        <div class="relative w-full sm:w-80">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user-tag text-sm"></i>
+                            </span>
+                            <input type="text" x-model="searchQueryPeople" placeholder="Buscar cliente por nombre..." 
+                                   class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 rounded-xl text-sm transition focus:outline-none">
+                        </div>
+                        <span class="text-xs text-slate-500 font-medium" x-text="'Clientes registrados: ' + getClientList().length"></span>
+                    </div>
+
+                    <!-- Cuadrícula de Clientes -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <template x-for="client in filteredClientList" :key="client.name">
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between hover:shadow-md transition relative overflow-hidden group">
+                                <!-- Elemento Decorativo superior -->
+                                <div class="absolute top-0 inset-x-0 h-1.5 bg-indigo-500 group-hover:bg-emerald-500 transition-colors"></div>
+
+                                <div>
+                                    <!-- Nombre e Icono del Cliente -->
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold text-lg">
+                                                <span x-text="client.name.charAt(0).toUpperCase()"></span>
+                                            </div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-800 text-base" x-text="client.name"></h4>
+                                                <p class="text-xs text-slate-400" x-text="client.count === 1 ? '1 recarga realizada' : client.count + ' recargas realizadas'"></p>
+                                            </div>
+                                        </div>
+                                        <button @click="showClientDetail(client.name)" class="text-indigo-600 hover:text-indigo-800 p-1 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition">
+                                            <i class="fa-solid fa-arrow-up-right-from-square text-xs px-1"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Estadísticas del Cliente -->
+                                    <div class="grid grid-cols-2 gap-4 py-4 border-t border-b border-slate-100 my-4 bg-slate-50/50 p-3 rounded-xl">
+                                        <div>
+                                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Monto Total</span>
+                                            <span class="text-base font-extrabold text-slate-900" x-text="formatCurrency(client.totalSales)"></span>
+                                        </div>
+                                        <div>
+                                            <span class="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Ganancia</span>
+                                            <span class="text-base font-extrabold text-emerald-600" x-text="formatCurrency(client.totalProfit)"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Botón de acceso rápido para ver transacciones específicas -->
+                                <button @click="showClientDetail(client.name)" class="w-full mt-2 text-center text-xs font-semibold py-2 bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 rounded-xl transition-all duration-200">
+                                    Ver Detalle de Ventas
+                                </button>
+                            </div>
+                        </template>
+
+                        <!-- Mensaje si no hay clientes -->
+                        <div x-show="filteredClientList.length === 0" class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
+                            <i class="fa-solid fa-users text-4xl text-slate-300 mb-3 block"></i>
+                            <h4 class="font-bold text-slate-700">No hay clientes con registros</h4>
+                            <p class="text-xs text-slate-500 mt-1">Registra recargas con el nombre del cliente para agrupar automáticamente sus totales.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: CONFIGURACIÓN -->
+                <div x-show="currentTab === 'settings'" x-transition class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Ajustes Generales -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                            <h3 class="font-bold text-slate-800 text-lg border-b border-slate-100 pb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-indigo-500"></i>
+                                <span>Ajustes Generales</span>
+                            </h3>
+
+                            <!-- Moneda -->
+                            <div class="space-y-2">
+                                <label class="block text-sm font-semibold text-slate-700">Moneda del Sistema</label>
+                                <select x-model="currency" 
+                                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <option value="$">Dólar ($)</option>
+                                    <option value="C$">Córdoba (C$)</option>
+                                    <option value="L">Lempira (L)</option>
+                                    <option value="Q">Quetzal (Q)</option>
+                                    <option value="COP">Peso Colombiano ($)</option>
+                                    <option value="MXN">Peso Mexicano ($)</option>
+                                    <option value="€">Euro (€)</option>
+                                </select>
+                                <p class="text-xs text-slate-400">Toda la contabilidad de las ventas se ajustará a la divisa seleccionada.</p>
+                            </div>
+
+                            <!-- Reiniciar Base de Datos -->
+                            <div class="pt-4 border-t border-slate-100 space-y-3">
+                                <h4 class="text-sm font-bold text-red-600 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-triangle-exclamation"></i>
+                                    <span>Zona de Peligro</span>
+                                </h4>
+                                <p class="text-xs text-slate-500">Estas acciones vaciarán los datos locales. Recomendamos realizar un respaldo en excel antes de proceder.</p>
+                                <div class="flex flex-wrap gap-2 pt-1">
+                                    <button @click="resetAppData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 active:bg-red-200 text-red-700 font-semibold rounded-xl text-xs transition">
+                                        Borrar todas las Ventas
+                                    </button>
+                                    <button @click="loadMockData()" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-xl text-xs transition">
+                                        Cargar Datos de Demostración
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gestión de Operadores -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                            <h3 class="font-bold text-slate-800 text-lg border-b border-slate-100 pb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-tower-cell text-indigo-500"></i>
+                                <span>Operadores de Telecomunicaciones</span>
+                            </h3>
+                            <p class="text-xs text-slate-400">Agrega o elimina operadores con los que trabajas para su selección en el formulario.</p>
+
+                            <!-- Lista de Operadores -->
+                            <div class="space-y-2 max-h-48 overflow-y-auto pr-2">
+                                <template x-for="op in operators" :key="op">
+                                    <div class="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-100 rounded-xl">
+                                        <span :class="getOperatorBadgeClass(op)" class="px-3 py-1 rounded-full text-xs font-bold" x-text="op"></span>
+                                        <button @click="removeOperator(op)" class="text-red-500 hover:text-red-700 text-sm p-1.5" x-show="operators.length > 1">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <!-- Agregar Operador -->
+                            <div class="pt-4 border-t border-slate-100 space-y-2">
+                                <label class="block text-xs font-bold text-slate-600 uppercase tracking-wide">Añadir Nuevo Operador</label>
+                                <div class="flex gap-2">
+                                    <input type="text" x-model="newOperatorName" placeholder="Ej: Movistar, Digicel..." 
+                                           class="flex-1 px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <button @click="addOperator()" class="px-4 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition">
+                                        Añadir
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: AGREGAR / EDITAR RECARGA -->
+    <div x-show="modalOpen" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;" x-transition>
+        <!-- Overlay oscuro translúcido -->
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="closeModal()"></div>
+
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg border border-slate-200">
+                
+                <!-- Encabezado Modal -->
+                <div class="px-6 py-4 bg-slate-950 text-white flex justify-between items-center">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-mobile-button text-indigo-400"></i>
+                        <span x-text="modalMode === 'add' ? 'Registrar Nueva Venta' : 'Editar Registro de Venta'"></span>
+                    </h3>
+                    <button @click="closeModal()" class="text-slate-400 hover:text-white transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Formulario -->
+                <form @submit.prevent="saveTransaction()" class="p-6 space-y-4">
+                    <!-- Campo Cliente / Persona -->
+                    <div class="space-y-1">
+                        <label class="block text-sm font-semibold text-slate-700">Nombre del Cliente / Persona</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user text-sm"></i>
+                            </span>
+                            <input type="text" x-model="form.client" required placeholder="Escribe el nombre de la persona..." 
+                                   class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none focus:bg-white transition"
+                                   list="client-suggestions">
+                            <datalist id="client-suggestions">
+                                <template x-for="name in getClientSuggestions()" :key="name">
+                                    <option :value="name"></option>
+                                </template>
+                            </datalist>
+                        </div>
+                        <p class="text-[11px] text-slate-400">Ingresa el nombre de la persona para que sus compras se acumulen juntas.</p>
+                    </div>
+
+                    <!-- Fila: Operador y Fecha -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="block text-sm font-semibold text-slate-700">Operador</label>
+                            <select x-model="form.operator" required 
+                                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <template x-for="op in operators" :key="op">
+                                    <option :value="op" x-text="op"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="block text-sm font-semibold text-slate-700">Fecha y Hora</label>
+                            <input type="datetime-local" x-model="form.date" required
+                                   class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Contabilidad de la Venta -->
+                    <div class="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100 space-y-4">
+                        <h4 class="text-xs font-bold text-indigo-700 uppercase tracking-wide flex items-center gap-1.5">
+                            <i class="fa-solid fa-calculator"></i>
+                            <span>Detalle de Valores</span>
+                        </h4>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Monto Nominal -->
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600">Monto Recarga (Costo)</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs font-bold" x-text="currency"></span>
+                                    <input type="number" step="any" x-model.number="form.amount" @input="autoCalculateSaleAndProfit()" required placeholder="0.00"
+                                           class="w-full pl-7 pr-2 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold focus:ring-1 focus:ring-indigo-500 focus:outline-none text-right">
+                                </div>
+                            </div>
+
+                            <!-- Precio de Venta -->
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600">Precio Venta (Cobrado)</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs font-bold" x-text="currency"></span>
+                                    <input type="number" step="any" x-model.number="form.salePrice" @input="recalcProfit()" required placeholder="0.00"
+                                           class="w-full pl-7 pr-2 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold focus:ring-1 focus:ring-indigo-500 focus:outline-none text-right">
+                                </div>
+                            </div>
+
+                            <!-- Ganancia Resultante -->
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600">Ganancia Estimada</label>
+                                <div class="relative">
+                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-emerald-600 text-xs font-bold" x-text="currency"></span>
+                                    <input type="number" step="any" x-model.number="form.profit" required readonly
+                                           class="w-full pl-7 pr-2 py-2 bg-emerald-50 border border-emerald-100 rounded-lg text-sm font-bold text-emerald-700 text-right focus:outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <p class="text-[10px] text-slate-400 leading-normal text-center">
+                            La ganancia se calcula restando el Costo Nominal al Precio de Venta cobrado al cliente.
+                        </p>
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="pt-2 flex justify-end gap-3 border-t border-slate-100">
+                        <button type="button" @click="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold transition flex items-center gap-1.5 shadow-md shadow-indigo-100">
+                            <i class="fa-solid fa-check"></i>
+                            <span x-text="modalMode === 'add' ? 'Registrar Venta' : 'Guardar Cambios'"></span>
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETALLE CONSOLIDADO DEL CLIENTE -->
+    <div x-show="clientDetailOpen" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;" x-transition>
+        <!-- Overlay oscuro translúcido -->
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" @click="closeClientDetail()"></div>
+
+        <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+            <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-2xl border border-slate-200">
+                
+                <!-- Encabezado Modal -->
+                <div class="px-6 py-5 bg-indigo-950 text-white flex justify-between items-center">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold">
+                            <span x-text="selectedClientName ? selectedClientName.charAt(0).toUpperCase() : ''"></span>
+                        </div>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold" x-text="'Historial: ' + selectedClientName"></h3>
+                            <p class="text-xs text-indigo-300">Resumen de recargas y cuenta de la persona</p>
+                        </div>
+                    </div>
+                    <button @click="closeClientDetail()" class="text-slate-400 hover:text-white transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Detalles e Historial sin datos privados -->
+                <div class="p-6 space-y-6">
+                    <!-- Tarjetas de Totales del Cliente (Filtradas para privacidad) -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-center">
+                            <span class="text-xs font-bold text-slate-400 uppercase block">Transacciones Realizadas</span>
+                            <span class="text-2xl font-extrabold text-slate-900" x-text="getClientStats().count"></span>
+                        </div>
+                        <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-200 text-center">
+                            <span class="text-xs font-bold text-indigo-600 uppercase block">Total a Pagar Acumulado</span>
+                            <span class="text-2xl font-extrabold text-indigo-700" x-text="formatCurrency(getClientStats().totalSales)"></span>
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Transacciones del Cliente -->
+                    <div class="space-y-3">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                            <i class="fa-solid fa-receipt text-indigo-500"></i>
+                            <span>Desglose de Recargas</span>
+                        </h4>
+
+                        <div class="max-h-60 overflow-y-auto border border-slate-100 rounded-xl">
+                            <table class="w-full text-left text-xs text-slate-600">
+                                <thead class="bg-slate-50 text-slate-500 font-bold sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-2.5">Fecha y Hora</th>
+                                        <th class="px-4 py-2.5">Operador</th>
+                                        <th class="px-4 py-2.5 text-right">Precio Venta (A Pagar)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 bg-white">
+                                    <template x-for="tx in getClientStats().txs" :key="tx.id">
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="px-4 py-3 whitespace-nowrap text-slate-500 font-medium" x-text="formatDate(tx.date)"></td>
+                                            <td class="px-4 py-3">
+                                                <span :class="getOperatorBadgeClass(tx.operator)" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold" x-text="tx.operator"></span>
+                                            </td>
+                                            <td class="px-4 py-3 text-right font-bold text-slate-900" x-text="formatCurrency(tx.salePrice)"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Detalle Cliente -->
+                <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                    <button @click="closeClientDetail()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition">
+                        Cerrar Historial
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT: LÓGICA DE LA APLICACIÓN -->
+    <script>
+        function rechargeApp() {
+            return {
+                // Estados de Navegación y Tablas
+                currentTab: 'dashboard',
+                transactions: [],
+                operators: ['Tigo', 'Claro'],
+                currency: 'C$', // Moneda por defecto
+                
+                // Filtros y Búsquedas
+                searchQuery: '',
+                searchQueryPeople: '',
+                filterOperator: 'All',
+
+                // Estado de Modales y formularios
+                modalOpen: false,
+                modalMode: 'add', // 'add' o 'edit'
+                editingId: null,
+                form: {
+                    client: '',
+                    operator: 'Tigo',
+                    amount: '',
+                    salePrice: '',
+                    profit: 0,
+                    date: ''
+                },
+
+                // Detalle del Cliente
+                clientDetailOpen: false,
+                selectedClientName: '',
+
+                // Configuración de Operadores
+                newOperatorName: '',
+
+                // Estadísticas agregadas globales
+                stats: {
+                    totalSales: 0,
+                    totalRecharges: 0,
+                    totalProfit: 0,
+                    profitMargin: 0,
+                    transactionCount: 0,
+                    averageSale: 0
+                },
+
+                // Instancia del Gráfico para destrucción/re-construcción limpia
+                chartInstance: null,
+
+                // Inicializar App
+                initApp() {
+                    // Cargar datos locales de persistencia
+                    const savedTxs = localStorage.getItem('recharge_transactions');
+                    const savedOps = localStorage.getItem('recharge_operators');
+                    const savedCurrency = localStorage.getItem('recharge_currency');
+
+                    if (savedTxs) {
+                        this.transactions = JSON.parse(savedTxs);
+                    } else {
+                        // Cargar datos por defecto para demostración inicial
+                        this.transactions = this.getDefaultMockData();
+                    }
+
+                    if (savedOps) {
+                        this.operators = JSON.parse(savedOps);
+                    }
+
+                    if (savedCurrency) {
+                        this.currency = savedCurrency;
+                    }
+
+                    // Calcular estadísticas e inicializar gráficos
+                    this.calculateAllStats();
+                    this.$nextTick(() => {
+                        this.renderCharts();
+                    });
+
+                    // Observar cambios para actualizar gráficos dinámicamente
+                    this.$watch('transactions', () => {
+                        this.calculateAllStats();
+                        this.renderCharts();
+                    });
+                    this.$watch('currency', (val) => {
+                        localStorage.setItem('recharge_currency', val);
+                        this.calculateAllStats();
+                    });
+                },
+
+                // Formulario Modal de Control
+                openModal(mode, tx = null) {
+                    this.modalMode = mode;
+                    this.modalOpen = true;
+
+                    if (mode === 'edit' && tx) {
+                        this.editingId = tx.id;
+                        this.form = {
+                            client: tx.client,
+                            operator: tx.operator,
+                            amount: tx.amount,
+                            salePrice: tx.salePrice,
+                            profit: tx.profit,
+                            date: tx.date
+                        };
+                    } else {
+                        this.editingId = null;
+                        this.form = {
+                            client: '',
+                            operator: this.operators[0] || '',
+                            amount: '',
+                            salePrice: '',
+                            profit: 0,
+                            date: this.getLocalDateTimeString()
+                        };
+                    }
+                },
+
+                closeModal() {
+                    this.modalOpen = false;
+                },
+
+                // Sugerencias de clientes dinámicas conforme escriben
+                getClientSuggestions() {
+                    const names = this.transactions.map(tx => tx.client.trim());
+                    return [...new Set(names)];
+                },
+
+                // Calcular automáticamente el precio de venta y la ganancia basados en margen ideal (ej: comisión del 10%)
+                autoCalculateSaleAndProfit() {
+                    if (this.form.amount) {
+                        // Por defecto, sugerir un pequeño recargo (precio venta) de un 10% adicional
+                        const defaultSale = Math.ceil(this.form.amount * 1.10);
+                        this.form.salePrice = defaultSale;
+                        this.form.profit = parseFloat((defaultSale - this.form.amount).toFixed(2));
+                    } else {
+                        this.form.salePrice = '';
+                        this.form.profit = 0;
+                    }
+                },
+
+                recalcProfit() {
+                    if (this.form.salePrice !== '' && this.form.amount !== '') {
+                        this.form.profit = parseFloat((this.form.salePrice - this.form.amount).toFixed(2));
+                    } else {
+                        this.form.profit = 0;
+                    }
+                },
+
+                // Guardar Transacción (Añadir o Editar)
+                saveTransaction() {
+                    if (!this.form.client.trim() || !this.form.operator || this.form.amount === '' || this.form.salePrice === '') {
+                        return;
+                    }
+
+                    const txData = {
+                        id: this.modalMode === 'add' ? Date.now() : this.editingId,
+                        client: this.form.client.trim(),
+                        operator: this.form.operator,
+                        amount: Number(this.form.amount),
+                        salePrice: Number(this.form.salePrice),
+                        profit: Number(this.form.profit),
+                        date: this.form.date
+                    };
+
+                    if (this.modalMode === 'add') {
+                        this.transactions.push(txData);
+                    } else {
+                        const index = this.transactions.findIndex(t => t.id === this.editingId);
+                        if (index !== -1) {
+                            this.transactions[index] = txData;
+                        }
+                    }
+
+                    this.saveToStorage();
+                    this.closeModal();
+                },
+
+                // Eliminar Transacción
+                deleteTransaction(id) {
+                    if (confirm('¿Está seguro de que desea eliminar este registro de venta?')) {
+                        this.transactions = this.transactions.filter(t => t.id !== id);
+                        this.saveToStorage();
+                    }
+                },
+
+                // Guardar todo en localStorage
+                saveToStorage() {
+                    localStorage.setItem('recharge_transactions', JSON.stringify(this.transactions));
+                },
+
+                // Calcular métricas del dashboard
+                calculateAllStats() {
+                    const count = this.transactions.length;
+                    if (count === 0) {
+                        this.stats = { totalSales: 0, totalRecharges: 0, totalProfit: 0, profitMargin: 0, transactionCount: 0, averageSale: 0 };
+                        return;
+                    }
+
+                    const sales = this.transactions.reduce((acc, t) => acc + t.salePrice, 0);
+                    const recharges = this.transactions.reduce((acc, t) => acc + t.amount, 0);
+                    const profit = this.transactions.reduce((acc, t) => acc + t.profit, 0);
+                    const margin = sales > 0 ? ((profit / sales) * 100).toFixed(1) : 0;
+                    const avg = sales / count;
+
+                    this.stats = {
+                        totalSales: parseFloat(sales.toFixed(2)),
+                        totalRecharges: parseFloat(recharges.toFixed(2)),
+                        totalProfit: parseFloat(profit.toFixed(2)),
+                        profitMargin: margin,
+                        transactionCount: count,
+                        averageSale: parseFloat(avg.toFixed(2))
+                    };
+                },
+
+                // Filtrar transacciones en la vista de Registro
+                get filteredTransactions() {
+                    return this.transactions.filter(t => {
+                        const matchesSearch = t.client.toLowerCase().includes(this.searchQuery.toLowerCase());
+                        const matchesOperator = this.filterOperator === 'All' || t.operator === this.filterOperator;
+                        return matchesSearch && matchesOperator;
+                    });
+                },
+
+                get filteredTotals() {
+                    return this.filteredTransactions.reduce((acc, t) => {
+                        acc.amount += t.amount;
+                        acc.salePrice += t.salePrice;
+                        acc.profit += t.profit;
+                        return acc;
+                    }, { amount: 0, salePrice: 0, profit: 0 });
+                },
+
+                // Reiniciar filtros de la tabla
+                resetFilters() {
+                    this.searchQuery = '';
+                    this.filterOperator = 'All';
+                },
+
+                // Obtener listado consolidado de clientes y sus montos totales
+                getClientList() {
+                    const clientMap = {};
+
+                    this.transactions.forEach(t => {
+                        const clientName = t.client.trim();
+                        if (!clientMap[clientName]) {
+                            clientMap[clientName] = {
+                                name: clientName,
+                                count: 0,
+                                totalSales: 0,
+                                totalProfit: 0
+                            };
+                        }
+                        clientMap[clientName].count += 1;
+                        clientMap[clientName].totalSales += t.salePrice;
+                        clientMap[clientName].totalProfit += t.profit;
+                    });
+
+                    // Retornar en un arreglo ordenado por total de ventas descendente
+                    return Object.values(clientMap).sort((a, b) => b.totalSales - a.totalSales);
+                },
+
+                // Obtener listado de clientes filtrados por el cuadro de búsqueda
+                get filteredClientList() {
+                    return this.getClientList().filter(client => 
+                        client.name.toLowerCase().includes(this.searchQueryPeople.toLowerCase())
+                    );
+                },
+
+                // Mostrar Detalle de Cliente Consolidado
+                showClientDetail(name) {
+                    this.selectedClientName = name;
+                    this.clientDetailOpen = true;
+                },
+
+                closeClientDetail() {
+                    this.clientDetailOpen = false;
+                    this.selectedClientName = '';
+                },
+
+                getClientStats() {
+                    if (!this.selectedClientName) return { count: 0, totalSales: 0, totalProfit: 0, txs: [] };
+                    const clientTxs = this.transactions.filter(t => t.client.trim().toLowerCase() === this.selectedClientName.trim().toLowerCase());
+                    const totalSales = clientTxs.reduce((acc, t) => acc + t.salePrice, 0);
+                    // Mantenemos el cálculo de profit de manera interna para la lógica de negocio pero no lo mostramos en el frontend del cliente
+                    const totalProfit = clientTxs.reduce((acc, t) => acc + t.profit, 0);
+
+                    return {
+                        count: clientTxs.length,
+                        totalSales: totalSales,
+                        totalProfit: totalProfit,
+                        txs: clientTxs.reverse() // Transacciones más recientes primero
+                    };
+                },
+
+                // Gestión de operadores personalizados
+                addOperator() {
+                    const name = this.newOperatorName.trim();
+                    if (name && !this.operators.includes(name)) {
+                        this.operators.push(name);
+                        localStorage.setItem('recharge_operators', JSON.stringify(this.operators));
+                        this.newOperatorName = '';
+                    }
+                },
+
+                removeOperator(op) {
+                    if (confirm(`¿Eliminar el operador ${op}? Las transacciones existentes seguirán conservando este operador.`)) {
+                        this.operators = this.operators.filter(o => o !== op);
+                        localStorage.setItem('recharge_operators', JSON.stringify(this.operators));
+                    }
+                },
+
+                // Reiniciar todos los datos
+                resetAppData() {
+                    if (confirm('¿Estás absolutamente seguro de eliminar TODOS los registros del sistema? Esta acción no se puede deshacer.')) {
+                        this.transactions = [];
+                        this.saveToStorage();
+                        this.resetFilters();
+                    }
+                },
+
+                // Cargar datos estáticos ficticios
+                loadMockData() {
+                    this.transactions = this.getDefaultMockData();
+                    this.saveToStorage();
+                },
+
+                // Renderización de gráficos interactivos
+                renderCharts() {
+                    const ctx = document.getElementById('operatorChart');
+                    if (!ctx) return;
+
+                    // Destruir instancia previa si existe para evitar superposiciones
+                    if (this.chartInstance) {
+                        this.chartInstance.destroy();
+                    }
+
+                    // Calcular distribución de ventas por operador
+                    const opMap = {};
+                    this.operators.forEach(op => opMap[op] = 0);
+                    
+                    this.transactions.forEach(t => {
+                        if (opMap[t.operator] !== undefined) {
+                            opMap[t.operator] += t.salePrice;
+                        } else {
+                            opMap[t.operator] = t.salePrice;
+                        }
+                    });
+
+                    const labels = Object.keys(opMap).filter(key => opMap[key] > 0);
+                    const data = labels.map(key => opMap[key]);
+
+                    if (labels.length === 0) return;
+
+                    this.chartInstance = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: data,
+                                backgroundColor: [
+                                    '#4f46e5', // Indigo
+                                    '#059669', // Emerald
+                                    '#ea580c', // Orange
+                                    '#2563eb', // Blue
+                                    '#db2777', // Pink
+                                    '#9333ea'  // Purple
+                                ],
+                                borderWidth: 2,
+                                borderColor: '#ffffff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        boxWidth: 12,
+                                        font: { size: 11, family: 'Inter' },
+                                        color: '#334155'
+                                    }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: (context) => {
+                                            const val = context.parsed;
+                                            return ` Ventas: ${this.currency} ${val.toLocaleString()}`;
+                                        }
+                                    }
+                                }
+                            },
+                            cutout: '65%'
+                        }
+                    });
+                },
+
+                // Funciones auxiliares de formateo y exportación
+                formatCurrency(value) {
+                    return `${this.currency} ${Number(value).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                },
+
+                formatDate(dateStr) {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return date.toLocaleString('es-ES', {
+                        day: '2-digit', month: '2-digit', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+                },
+
+                formatDateShort(dateStr) {
+                    if (!dateStr) return '';
+                    const date = new Date(dateStr);
+                    return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                },
+
+                getLocalDateTimeString() {
+                    const now = new Date();
+                    const tzOffset = now.getTimezoneOffset() * 60000;
+                    const localISOTime = (new Date(now - tzOffset)).toISOString().slice(0, 16);
+                    return localISOTime;
+                },
+
+                // Estilo visual del operador
+                getOperatorBadgeClass(operator) {
+                    const normalized = operator.toLowerCase();
+                    if (normalized.includes('claro')) {
+                        return 'bg-red-50 text-red-600 border border-red-200';
+                    } else if (normalized.includes('tigo')) {
+                        return 'bg-blue-50 text-blue-600 border border-blue-200';
+                    } else if (normalized.includes('movistar')) {
+                        return 'bg-emerald-50 text-emerald-600 border border-emerald-200';
+                    } else if (normalized.includes('digicel')) {
+                        return 'bg-amber-50 text-amber-600 border border-amber-200';
+                    } else {
+                        return 'bg-slate-50 text-slate-600 border border-slate-200';
+                    }
+                },
+
+                // Títulos de Header
+                getTabTitle() {
+                    switch (this.currentTab) {
+                        case 'dashboard': return 'Resumen General';
+                        case 'transactions': return 'Registro de Recargas';
+                        case 'people': return 'Control Agrupado por Persona';
+                        case 'settings': return 'Configuración de Sistema';
+                        default: return 'RecargaPro';
+                    }
+                },
+
+                getTabSubtitle() {
+                    switch (this.currentTab) {
+                        case 'dashboard': return 'Visualiza tus métricas clave de rentabilidad e ingresos.';
+                        case 'transactions': return 'Historial completo de recargas telefónicas realizadas.';
+                        case 'people': return 'Total acumulado por cada cliente y sus respectivas ganancias.';
+                        case 'settings': return 'Personaliza divisas, operadores y base de datos.';
+                        default: return '';
+                    }
+                },
+
+                // Exportar información a formato CSV compatible con Excel
+                exportToCSV() {
+                    if (this.transactions.length === 0) {
+                        alert('No hay registros de transacciones para exportar.');
+                        return;
+                    }
+
+                    let csvContent = 'data:text/csv;charset=utf-8,\uFEFF';
+                    csvContent += 'ID,Fecha y Hora,Cliente,Operador,Monto Nominal (Costo),Precio de Venta,Ganancia\r\n';
+
+                    this.transactions.forEach(t => {
+                        const row = [
+                            t.id,
+                            `"${this.formatDate(t.date)}"`,
+                            `"${t.client.replace(/"/g, '""')}"`,
+                            `"${t.operator}"`,
+                            t.amount,
+                            t.salePrice,
+                            t.profit
+                        ].join(',');
+                        csvContent += row + '\r\n';
+                    });
+
+                    const encodedUri = encodeURI(csvContent);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', encodedUri);
+                    link.setAttribute('download', `Ventas_Recargas_${new Date().toISOString().slice(0, 10)}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                },
+
+                // Datos de prueba estáticos por defecto para cargar en primer inicio
+                getDefaultMockData() {
+                    const now = new Date();
+                    const daysAgo = (num) => new Date(now.getTime() - num * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+
+                    return [
+                        { id: 1, client: 'Juan Pérez', operator: 'Claro', amount: 100, salePrice: 110, profit: 10, date: daysAgo(3) },
+                        { id: 2, client: 'María López', operator: 'Tigo', amount: 50, salePrice: 55, profit: 5, date: daysAgo(2) },
+                        { id: 3, client: 'Juan Pérez', operator: 'Tigo', amount: 200, salePrice: 220, profit: 20, date: daysAgo(2) },
+                        { id: 4, client: 'Carlos Mendoza', operator: 'Claro', amount: 150, salePrice: 165, profit: 15, date: daysAgo(1) },
+                        { id: 5, client: 'María López', operator: 'Tigo', amount: 100, salePrice: 110, profit: 10, date: daysAgo(1) },
+                        { id: 6, client: 'Sofía Rodríguez', operator: 'Claro', amount: 300, salePrice: 330, profit: 30, date: daysAgo(0) }
+                    ];
+                }
+            }
+        }
+    </script>
+</body>
+</html>
